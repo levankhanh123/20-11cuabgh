@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thiệp 20/11 - Tri Thức Vàng Son</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617 0, #000814 55%);
+      color: #f9fafb;
+      overflow: hidden; /* không cho scroll */
+    }
+
+    /* ===== NỀN GRADIENT + CANVAS PARTICLES ===== */
+    .bg-gradient {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(248,250,252,0.06), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(234,179,8,0.16), transparent 60%),
+        radial-gradient(circle at 0% 100%, rgba(30,64,175,0.6), transparent 65%),
+        #020617;
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+    }
+
+    /* ===== SCENE HỆ THỐNG ===== */
+    main {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(40px) scale(1.02);
+      pointer-events: none;
+      transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .scene.past {
+      opacity: 0;
+      transform: translateY(-40px) scale(0.98);
+      pointer-events: none;
+    }
+
+    /* ===== HINT CLICK ===== */
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.9;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+      animation: hintPulse 1.4s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hint-arrow {
+      border: solid #e5e7eb;
+      border-width: 0 2px 2px 0;
+      display: inline-block;
+      padding: 3px;
+      transform: rotate(-45deg) translateY(1px);
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: translate(-50%, 0); opacity: 0.6; }
+      50% { transform: translate(-50%, -4px); opacity: 1; }
+    }
+
+    /* ===== TYPO GOLD ===== */
+    .gold-main-title {
+      font-family: "Times New Roman", "Georgia", serif;
+      letter-spacing: 0.28em;
+      text-indent: 0.28em;
+      text-transform: uppercase;
+      font-size: clamp(24px, 5vw, 32px);
+      margin-bottom: 12px;
+      background: linear-gradient(120deg, #facc15, #fef3c7, #eab308, #f59e0b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow:
+        0 0 16px rgba(250,204,21,0.6),
+        0 0 32px rgba(24,24,27,0.9);
+      animation: titleGlow 2s ease-out forwards;
+    }
+
+    @keyframes titleGlow {
+      0% { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    .gold-subtitle {
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+      opacity: 0.9;
+      margin-bottom: 18px;
+    }
+
+    .divider-gold {
+      width: 160px;
+      height: 1px;
+      margin: 0 auto 16px auto;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(to right, transparent, rgba(253,224,71,0.7), transparent);
+    }
+
+    .divider-gold::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: radial-gradient(circle, #fef3c7 0, transparent 70%);
+      animation: dividerSweep 2.8s linear infinite;
+    }
+
+    @keyframes dividerSweep {
+      0% { left: -40%; }
+      100% { left: 110%; }
+    }
+
+    .body-text {
+      max-width: 620px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: #e5e7eb;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    .body-text strong {
+      color: #facc15;
+      font-weight: 600;
+    }
+
+    .fade-in-block {
+      animation: fadeInUp 1.4s ease both;
+    }
+
+    @keyframes fadeInUp {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== GLASS CARD (SCENE 2) ===== */
+    .glass-card {
+      position: relative;
+      max-width: 720px;
+      margin: 20px auto 0 auto;
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(15,23,42,0.94), rgba(30,64,175,0.7));
+      border: 1px solid rgba(248,250,252,0.12);
+      box-shadow:
+        0 22px 60px rgba(0,0,0,0.85),
+        0 0 60px rgba(15,23,42,0.9);
+      backdrop-filter: blur(18px);
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .glass-card h2 {
+      font-family: "Times New Roman", serif;
+      font-size: 18px;
+      margin-bottom: 8px;
+      background: linear-gradient(120deg, #facc15, #fee2b3, #eab308);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .glass-card .salute {
+      font-size: 14px;
+      color: #e5e7eb;
+      margin-bottom: 12px;
+    }
+
+    .glass-card p {
+      font-size: 14px;
+      color: #e5e7eb;
+      line-height: 1.8;
+    }
+
+    .glass-card .sign {
+      margin-top: 18px;
+      font-style: italic;
+      text-align: right;
+      color: #e5e7eb;
+    }
+
+    /* ===== FRAME MARBLE (SCENE 3) ===== */
+    .frame-marble {
+      max-width: 720px;
+      padding: 20px 22px;
+      border-radius: 20px;
+      margin-top: 12px;
+      background:
+        linear-gradient(145deg, rgba(15,23,42,0.96), rgba(15,23,42,0.9));
+      border: 1px solid rgba(148,163,184,0.45);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.85);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .frame-marble::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        conic-gradient(from 130deg,
+          rgba(250,204,21,0.20),
+          transparent,
+          rgba(251,191,36,0.16),
+          transparent);
+      opacity: 0.8;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    .frame-marble-inner {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      padding: 18px 18px 16px 18px;
+      background: radial-gradient(circle at top left,
+        rgba(15,23,42,0.96),
+        rgba(15,23,42,0.9));
+    }
+
+    .frame-marble-title {
+      font-family: "Times New Roman", serif;
+      font-size: 17px;
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .frame-marble-text {
+      font-size: 14px;
+      color: #e5e7eb;
+      line-height: 1.8;
+    }
+
+    /* ===== OUTRO (SCENE 5) ===== */
+    .outro-main {
+      max-width: 620px;
+      font-size: 18px;
+      line-height: 1.7;
+      margin-bottom: 10px;
+      font-family: "Times New Roman", serif;
+    }
+
+    .outro-sub {
+      font-size: 14px;
+      color: #e5e7eb;
+      max-width: 620px;
+      line-height: 1.7;
+    }
+
+    .outro-tag {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-top: 12px;
+    }
+
+    .signature {
+      margin-top: 20px;
+      font-family: "Times New Roman", "Georgia", serif;
+      font-size: 20px;
+      color: #facc15;
+      position: relative;
+      display: inline-block;
+      padding: 0 10px;
+    }
+
+    .signature::before {
+      content: "";
+      position: absolute;
+      inset: 50% -14px auto -14px;
+      height: 1px;
+      background: linear-gradient(to right,
+        transparent,
+        rgba(250,204,21,0.8),
+        transparent);
+      transform: translateY(8px);
+      opacity: 0.6;
+    }
+
+    .signature-glow {
+      animation: sigPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes sigPulse {
+      0%,100% { text-shadow: 0 0 10px rgba(250,204,21,0.4); transform: scale(1); }
+      50% { text-shadow: 0 0 18px rgba(250,204,21,0.9); transform: scale(1.03); }
+    }
+
+    .outro-glow {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 999px;
+      background: radial-gradient(circle,
+        rgba(250,204,21,0.45) 0,
+        transparent 70%);
+      filter: blur(2px);
+      z-index: -1;
+      animation: outroGlow 7s ease-in-out infinite;
+    }
+
+    @keyframes outroGlow {
+      0%,100% { transform: translateY(0) scale(1); opacity: 0.7; }
+      50% { transform: translateY(-10px) scale(1.06); opacity: 1; }
+    }
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+
+      body {
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      .scene {
+        padding: 16px;
+      }
+
+      .glass-card,
+      .frame-marble,
+      .frame-marble-inner,
+      .fade-in-block {
+        width: 100%;
+        max-width: 100%;
+        margin: 18px auto;
+        padding: 16px 14px !important;
+      }
+
+      .gold-main-title {
+        font-size: 22px;
+        letter-spacing: 0.18em;
+      }
+
+      .body-text,
+      .glass-card p,
+      .frame-marble-text {
+        font-size: 13.5px;
+        line-height: 1.7;
+      }
+
+    }
+
+      /* ===== SCENE 4 STYLE ===== */
+  .scene[data-scene="4"] .fade-in-block {
+    max-width: 720px;
+    padding: 22px 26px;
+    border-radius: 20px;
+
+    background: linear-gradient(135deg,
+        rgba(15,23,42,0.92),
+        rgba(30,64,175,0.75));
+
+    border: 1px solid rgba(248,250,252,0.14);
+    box-shadow:
+      0 22px 60px rgba(0,0,0,0.85),
+      0 0 60px rgba(30,64,175,0.5);
+
+    backdrop-filter: blur(18px);
+  }
+
+  .scene[data-scene="4"] .body-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #e5e7eb;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.55);
+  }
+    /* ===== SCENE 5 STYLE ===== */
+  .scene[data-scene="5"] .fade-in-block {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 26px;
+    border-radius: 20px;
+
+    background: linear-gradient(140deg,
+        rgba(15,23,42,0.96),
+        rgba(15,23,42,0.88));
+
+    border: 1px solid rgba(250,204,21,0.38);
+    box-shadow: 0 20px 55px rgba(0,0,0,0.85);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* hiệu ứng marble ánh vàng */
+  .scene[data-scene="5"] .fade-in-block::before {
+    content: "";
+    position: absolute;
+    inset: -35%;
+    background: conic-gradient(
+      from 120deg,
+      rgba(250,204,21,0.25),
+      transparent,
+      rgba(250,204,21,0.20),
+      transparent
+    );
+    mix-blend-mode: soft-light;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  /* chỉnh chữ cho sang */
+  .scene[data-scene="5"] .outro-main {
+    font-size: 19px;
+    line-height: 1.8;
+    color: #fefce8;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .scene[data-scene="5"] .outro-sub {
+    font-size: 15px;
+    color: #e5e7eb;
+    line-height: 1.8;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  </style>
+</head>
+<body>
+
+  <div class="bg-gradient"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <audio id="bgMusic" src="Gieo_man_xanh.mp3" preload="auto" loop></audio>
+
+  <main id="sceneRoot">
+    <!-- SCENE 1: INTRO TRI THỨC VÀNG SON -->
+    <section class="scene active" data-scene="1">
+      <div class="fade-in-block">
+        <div class="gold-main-title">Tri Thức Vàng Son</div>
+        <div class="gold-subtitle">Kính Trọng Tri Ân - Ngày Nhà Giáo Việt Nam 20/11</div>
+        <div class="divider-gold"></div>
+        <!-- NOTE: CHỈNH NỘI DUNG Ở ĐÂY THEO Ý BẠN -->
+        <p class="body-text">
+          Trong không gian lặng của bảng phấn và trang vở, từng bước chân của Thầy Cô
+          đã âm thầm khắc nên những dấu ấn vàng son trên hành trình trưởng thành
+          của bao thế hệ học trò.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCENE 2: LỜI TRI ÂN BAN LÃNH ĐẠO -->
+    <section class="scene" data-scene="2">
+      <div class="glass-card fade-in-block">
+        <h2>KÍNH TRỌNG TRI ÂN</h2>
+        <p class="salute">
+          Kính gửi <strong>Ban Lãnh đạo Nhà trường</strong> cùng Quý Thầy Cô trong Ban Giám hiệu kính mến,
+        </p>
+        <!-- NOTE: CHỈNH LỜI CHÚC CHO PHÙ HỢP THỰC TẾ -->
+        <p>
+          Nhân Ngày Nhà Giáo Việt Nam 20/11, em xin trân trọng bày tỏ
+          lòng biết ơn sâu sắc nhất trước sự dẫn dắt kiên định và tầm nhìn chiến lược
+          của Quý Thầy Cô dành cho tập thể Nhà trường.
+        </p>
+        <br />
+        <p>
+          Sự bản lĩnh, trí tuệ và tâm huyết bền bỉ của Quý Thầy Cô đã và đang là
+          nguồn động lực to lớn, là kim chỉ nam cho mọi bước đi trên hành trình
+          phát triển của em.
+        </p>
+        <div class="sign">
+          Trân trọng kính chúc,<br />
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 3: TÔN VINH VAI TRÒ -->
+    <section class="scene" data-scene="3">
+      <div class="frame-marble fade-in-block">
+        <div class="frame-marble-inner">
+          <div class="frame-marble-title">Tôn Vinh Sứ Mệnh Dẫn Dắt</div>
+          <!-- NOTE: CHỈNH NỘI DUNG NẾU CẦN -->
+          <p class="frame-marble-text">
+            Sự tận tâm và kinh nghiệm quý báu của Quý Thầy Cô là
+            <strong>cột trụ vững chắc</strong>, là nền tảng để Nhà trường không ngừng
+            đổi mới và phát triển.
+            <br /><br />
+            Mỗi quyết sách, mỗi định hướng chuyên môn, mỗi lời động viên
+            từ Quý Thầy Cô đã thắp lên niềm tin, hun đúc ý chí cho em
+            trên con đường gắn bó với sự nghiệp giáo dục.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 4: LỜI CHÚC TRANG TRỌNG -->
+    <section class="scene" data-scene="4">
+      <div class="fade-in-block">
+        <!-- NOTE: CÓ THỂ CHÈN LOGO TRƯỜNG Ở ĐÂY NẾU MUỐN
+             Ví dụ:
+             <img src="LINK_LOGO_TRUONG.png" alt="Logo" style="height:80px;margin-bottom:16px;">
+        -->
+        <p class="body-text">
+          Kính chúc Quý Thầy Cô luôn dồi dào sức khỏe, bình an và hạnh phúc;
+          tiếp tục gặt hái nhiều thành công rực rỡ trong sự nghiệp trồng người cao quý,
+          đưa Nhà trường ngày càng vững mạnh và phát triển phồn vinh.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCENE 5: KẾT & CHỮ KÝ -->
+    <section class="scene" data-scene="5">
+      <div class="outro-glow"></div>
+      <div class="fade-in-block">
+        <!-- NOTE: CHỈNH LỜI KẾT VÀ TÊN NGƯỜI GỬI Ở ĐÂY -->
+        <p class="outro-main">
+          Với tất cả sự kính trọng và lòng biết ơn chân thành,
+          em luôn tự hào khi được làm việc, học hỏi và đồng hành
+          dưới sự dẫn dắt của Quý Thầy Cô trong Ban Lãnh đạo.
+        </p>
+        <p class="outro-sub">
+          Một lần nữa, xin được kính chúc Quý Thầy Cô luôn vững vàng, tràn đầy nhiệt huyết
+          và giữ mãi ngọn lửa yêu nghề để tiếp tục viết tiếp những trang vàng tri thức.
+        </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== GOLD PARTICLES BACKGROUND =====
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let mouseX = 0.5;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function createParticles(count) {
+      particles = [];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.6 + 0.4,
+          s: Math.random() * 0.5 + 0.15,
+          o: Math.random() * 0.6 + 0.2
+        });
+      }
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let p of particles) {
+        ctx.beginPath();
+        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
+        gradient.addColorStop(0, `rgba(250, 250, 210, ${p.o + 0.2})`);
+        gradient.addColorStop(1, 'transparent');
+        ctx.fillStyle = gradient;
+        ctx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // move upward + nhẹ theo chuột
+        p.y -= p.s;
+        p.x += (mouseX - 0.5) * 0.1;
+        if (p.y < -10) {
+          p.y = canvas.height + 10;
+          p.x = Math.random() * canvas.width;
+        }
+      }
+      requestAnimationFrame(drawParticles);
+    }
+
+    createParticles(120);
+    drawParticles();
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX / window.innerWidth;
+    });
+
+    // ===== SCENE CLICK CHUYỂN CẢNH =====
+    const scenes = Array.from(document.querySelectorAll('.scene'));
+    let currentScene = 0;
+
+    function showScene(index) {
+      scenes.forEach((scene, i) => {
+        if (i === index) {
+          scene.classList.add('active');
+          scene.classList.remove('past');
+        } else if (i < index) {
+          scene.classList.remove('active');
+          scene.classList.add('past');
+        } else {
+          scene.classList.remove('active', 'past');
+        }
+      });
+    }
+
+    function goNextScene() {
+      if (currentScene < scenes.length - 1) {
+        currentScene++;
+        showScene(currentScene);
+      }
+    }
+
+    // ===== MUSIC AUTO START ON FIRST INTERACTION =====
+    const music = document.getElementById('bgMusic');
+    const hint = document.getElementById('hint');
+    let musicStarted = false;
+
+    function startMusic() {
+      if (!musicStarted) {
+        musicStarted = true;
+        music.volume = 0;
+        music.play().then(() => {
+          // fade-in volume
+          let vol = 0;
+          const fade = setInterval(() => {
+            if (vol < 1) {
+              vol += 0.02;
+              music.volume = vol;
+            } else {
+              clearInterval(fade);
+            }
+          }, 130);
+        }).catch(() => {
+          // nếu vẫn bị chặn thì lần click sau sẽ thử lại
+          musicStarted = false;
+        });
+      }
+    }
+
+        document.addEventListener('click', () => {
+    if (!musicStarted) {
+        startMusic();
+    } else {
+        goNextScene();
+    }
+    });
+
+        document.addEventListener('touchstart', () => {
+    if (!musicStarted) {
+        startMusic();
+    } else {
+        goNextScene();
+    }
+    }, { passive: true });
+
+
+    // Giảm độ rõ hint sau vài giây
+    setTimeout(() => {
+      if (hint) hint.style.opacity = '0.4';
+    }, 9000);
+  </script>
+</body>
+</html>
